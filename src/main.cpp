@@ -55,6 +55,28 @@ void handleCalibrate() {
   }
 }
 
+void handleTravel() {
+  espNowSendDone = false;
+  espNowSendOk = false;
+  espNow.sendTravelOverride(hubMac, DEVICE_ID);
+
+  unsigned long start = millis();
+  while (!espNowSendDone && millis() - start < 1500) {
+    delay(10);
+  }
+
+  if (!espNowSendDone) {
+    Serial.println("Travel override timeout");
+    server.send(200, "application/json", "{\"ok\":false,\"error\":\"timeout\"}");
+  } else if (!espNowSendOk) {
+    Serial.println("Travel override delivery failed");
+    server.send(200, "application/json", "{\"ok\":false,\"error\":\"delivery failed\"}");
+  } else {
+    Serial.println("Travel override sent");
+    server.send(200, "application/json", "{\"ok\":true}");
+  }
+}
+
 void setup() {
   Serial.begin(115200);
 
@@ -80,6 +102,7 @@ void setup() {
   // Web server routes
   server.on("/", handleRoot);
   server.on("/calibrate", handleCalibrate);
+  server.on("/travel", handleTravel);
   server.begin();
   Serial.println("Web server started");
 }

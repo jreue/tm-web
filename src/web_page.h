@@ -26,6 +26,10 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
   .toast.show { opacity: 1; }
   .toast.ok { background: #16a34a; color: #fff; }
   .toast.err { background: #dc2626; color: #fff; }
+  .actions { max-width: 600px; margin: 1rem auto 0; }
+  .btn { background: #3b82f6; color: #fff; border: none; border-radius: 0.375rem; padding: 0.6rem 1.25rem; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: background 0.15s; width: 100%; }
+  .btn:hover { background: #2563eb; }
+  .btn:disabled { background: #475569; cursor: not-allowed; }
 </style>
 </head>
 <body>
@@ -62,6 +66,9 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
     <label class="toggle"><input type="checkbox" onchange="calibrate(this,106)"><span class="knob"></span></label>
   </div>
 </div>
+<div class="actions">
+  <button class="btn" onclick="travelOverride(this)">Travel Override</button>
+</div>
 <div class="toast" id="toast"></div>
 <script>
 function calibrate(el, id) {
@@ -82,6 +89,20 @@ function calibrate(el, id) {
       showToast('Request failed', 'err');
     })
     .finally(function() { el.disabled = false; });
+}
+function travelOverride(btn) {
+  btn.disabled = true;
+  fetch('/travel')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.ok) {
+        showToast('Travel override sent', 'ok');
+      } else {
+        showToast('Travel override failed', 'err');
+      }
+    })
+    .catch(function() { showToast('Request failed', 'err'); })
+    .finally(function() { btn.disabled = false; });
 }
 function showToast(msg, type) {
   var t = document.getElementById('toast');
