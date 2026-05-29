@@ -15,9 +15,13 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
   .device { display: flex; align-items: center; background: #1e293b; border: 1px solid #334155; border-radius: 0.5rem; padding: 1rem 1.25rem; gap: 1rem; }
   .device-id { font-size: 0.75rem; font-weight: 600; color: #64748b; width: 2.5rem; }
   .device-name { flex: 1; font-size: 0.95rem; font-weight: 500; }
-  button { background: #3b82f6; color: #fff; border: none; border-radius: 0.375rem; padding: 0.5rem 1rem; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: background 0.15s; }
-  button:hover { background: #2563eb; }
-  button:disabled { background: #475569; cursor: not-allowed; }
+  .toggle { position: relative; display: inline-block; width: 52px; height: 28px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .knob { position: absolute; cursor: pointer; inset: 0; background: #475569; border-radius: 28px; transition: background 0.2s; }
+  .knob::before { content: ''; position: absolute; height: 20px; width: 20px; left: 4px; bottom: 4px; background: #fff; border-radius: 50%; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+  .toggle input:checked + .knob { background: #22c55e; }
+  .toggle input:checked + .knob::before { transform: translateX(24px); }
+  .toggle input:disabled + .knob { opacity: 0.5; cursor: not-allowed; }
   .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: 0.75rem 1.25rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 500; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
   .toast.show { opacity: 1; }
   .toast.ok { background: #16a34a; color: #fff; }
@@ -30,49 +34,54 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
   <div class="device">
     <span class="device-id">101</span>
     <span class="device-name">tm-device-switch</span>
-    <button onclick="calibrate(this, 101)">Calibrate</button>
+    <label class="toggle"><input type="checkbox" onchange="calibrate(this,101)"><span class="knob"></span></label>
   </div>
   <div class="device">
     <span class="device-id">102</span>
     <span class="device-name">tm-device-orientation</span>
-    <button onclick="calibrate(this, 102)">Calibrate</button>
+    <label class="toggle"><input type="checkbox" onchange="calibrate(this,102)"><span class="knob"></span></label>
   </div>
   <div class="device">
     <span class="device-id">103</span>
     <span class="device-name">tm-device-cube</span>
-    <button onclick="calibrate(this, 103)">Calibrate</button>
+    <label class="toggle"><input type="checkbox" onchange="calibrate(this,103)"><span class="knob"></span></label>
   </div>
   <div class="device">
     <span class="device-id">104</span>
     <span class="device-name">tm-device-rings</span>
-    <button onclick="calibrate(this, 104)">Calibrate</button>
+    <label class="toggle"><input type="checkbox" onchange="calibrate(this,104)"><span class="knob"></span></label>
   </div>
   <div class="device">
     <span class="device-id">105</span>
     <span class="device-name">tm-device-temperature</span>
-    <button onclick="calibrate(this, 105)">Calibrate</button>
+    <label class="toggle"><input type="checkbox" onchange="calibrate(this,105)"><span class="knob"></span></label>
   </div>
   <div class="device">
     <span class="device-id">106</span>
     <span class="device-name">tm-device-keycard</span>
-    <button onclick="calibrate(this, 106)">Calibrate</button>
+    <label class="toggle"><input type="checkbox" onchange="calibrate(this,106)"><span class="knob"></span></label>
   </div>
 </div>
 <div class="toast" id="toast"></div>
 <script>
-function calibrate(btn, id) {
-  btn.disabled = true;
-  fetch('/calibrate?id=' + id)
+function calibrate(el, id) {
+  var state = el.checked;
+  el.disabled = true;
+  fetch('/calibrate?id=' + id + '&state=' + (state ? '1' : '0'))
     .then(function(r) { return r.json(); })
     .then(function(data) {
       if (data.ok) {
-        showToast('Calibrated device ' + id, 'ok');
+        showToast((state ? 'Calibrated' : 'Uncalibrated') + ' device ' + id, 'ok');
       } else {
+        el.checked = !state;
         showToast('Delivery failed (device ' + id + ')', 'err');
       }
     })
-    .catch(function() { showToast('Request failed', 'err'); })
-    .finally(function() { btn.disabled = false; });
+    .catch(function() {
+      el.checked = !state;
+      showToast('Request failed', 'err');
+    })
+    .finally(function() { el.disabled = false; });
 }
 function showToast(msg, type) {
   var t = document.getElementById('toast');

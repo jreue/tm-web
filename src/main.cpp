@@ -31,10 +31,11 @@ void handleCalibrate() {
     return;
   }
   int deviceId = server.arg("id").toInt();
+  bool isCalibrated = server.hasArg("state") && server.arg("state") == "1";
 
   espNowSendDone = false;
   espNowSendOk = false;
-  espNow.sendModuleOverride(hubMac, deviceId, true);
+  espNow.sendModuleOverride(hubMac, deviceId, isCalibrated);
 
   // Wait up to 1500ms for the ESP-NOW send callback
   unsigned long start = millis();
@@ -49,7 +50,7 @@ void handleCalibrate() {
     Serial.printf("Calibrate delivery failed for device %d\n", deviceId);
     server.send(200, "application/json", "{\"ok\":false,\"error\":\"delivery failed\"}");
   } else {
-    Serial.printf("Calibrate sent for device %d\n", deviceId);
+    Serial.printf("Calibrate %s for device %d\n", isCalibrated ? "ON" : "OFF", deviceId);
     server.send(200, "application/json", "{\"ok\":true}");
   }
 }
