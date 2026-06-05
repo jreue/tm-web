@@ -68,6 +68,7 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(
 </div>
 <div class="actions">
   <button class="btn" onclick="travelOverride(this)">Travel Override</button>
+  <button class="btn" style="margin-top:0.5rem;background:#ef4444;" onclick="resetOverride(this)">Reset Override</button>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -99,6 +100,20 @@ function travelOverride(btn) {
         showToast('Travel override sent', 'ok');
       } else {
         showToast('Travel override failed', 'err');
+      }
+    })
+    .catch(function() { showToast('Request failed', 'err'); })
+    .finally(function() { btn.disabled = false; });
+}
+function resetOverride(btn) {
+  btn.disabled = true;
+  fetch('/reset')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.ok) {
+        showToast('Reset override sent', 'ok');
+      } else {
+        showToast('Reset override failed', 'err');
       }
     })
     .catch(function() { showToast('Request failed', 'err'); })
